@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>키워드 리서치 · 분류기</title>
+<style>
+  :root{--bg:#0f172a;--card:#ffffff;--ink:#1e293b;--mut:#64748b;--line:#e2e8f0;
+    --navy:#1f3a5f;--teal:#2e6e6a;--accent:#2563eb;--yel:#fff6cc;--grn:#e7f2e7;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Malgun Gothic','맑은 고딕',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:linear-gradient(180deg,#f1f5f9,#e2e8f0);color:var(--ink);line-height:1.5}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 18px 60px}
+  header h1{margin:0 0 4px;font-size:24px;color:var(--navy)}
+  header p{margin:0;color:var(--mut);font-size:13px}
+  .tabs{display:flex;gap:6px;margin:20px 0 0}
+  .tab{padding:10px 18px;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;
+    background:#f8fafc;cursor:pointer;font-weight:600;color:var(--mut);font-size:14px}
+  .tab.on{background:var(--card);color:var(--navy);box-shadow:0 -2px 0 var(--teal) inset}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:0 12px 12px 12px;
+    padding:20px;box-shadow:0 6px 18px rgba(15,23,42,.05)}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  .grid2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+  label{display:block;font-weight:600;font-size:13px;margin:0 0 5px;color:var(--ink)}
+  .hint{font-weight:400;color:var(--mut);font-size:12px}
+  textarea,input[type=number]{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px;
+    font-family:inherit;font-size:13px;resize:vertical;background:#fcfdff}
+  textarea:focus,input:focus{outline:2px solid #bfdbfe;border-color:var(--accent)}
+  .row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-top:14px}
+  .row > div{flex:0 0 auto}
+  button.go{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:11px 22px;
+    font-size:14px;font-weight:700;cursor:pointer}
+  button.go:hover{background:#1d4ed8}
+  button.ghost{background:#f1f5f9;color:var(--ink);border:1px solid var(--line);border-radius:8px;
+    padding:9px 14px;font-weight:600;cursor:pointer;font-size:13px}
+  details{margin-top:12px;border:1px dashed var(--line);border-radius:8px;padding:8px 12px;background:#fafcff}
+  summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--teal)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 8px}
+  .chip{background:#f1f5f9;border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:12px}
+  .chip b{color:var(--navy)}
+  .filter{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:8px 0 12px;font-size:13px}
+  .filter label{display:inline-flex;gap:5px;align-items:center;font-weight:500;margin:0;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:center}
+  th{background:var(--navy);color:#fff;position:sticky;top:0}
+  td.kw{text-align:left;font-weight:600}
+  td.pat{color:var(--mut);font-size:12px}
+  .tablebox{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+  .b1{background:var(--grn)}
+  .badge{display:inline-block;min-width:18px}
+  .muted0{color:#cbd5e1}
+  .foot{color:var(--mut);font-size:12px;margin-top:18px}
+  .count{font-weight:700;color:var(--navy)}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🔎 키워드 리서치 · 분류기</h1>
+    <p>제품 토큰 → 롱테일 키워드 생성 + 5개 축 자동 분류 → CSV. 네이버 쇼핑검색광고·파워링크·SEO 키워드 정리용.</p>
+  </header>
+
+  <div class="tabs">
+    <div class="tab on" data-tab="gen">① 생성 + 분류</div>
+    <div class="tab" data-tab="cls">② 붙여넣기 분류</div>
+  </div>
+
+  <!-- GENERATE -->
+  <div class="panel" id="gen">
+    <div class="grid">
+      <div>
+        <label>브랜드 <span class="hint">회사/브랜드명</span></label>
+        <textarea id="g-brand" rows="3">뉴트리원</textarea>
+        <label style="margin-top:10px">제품고유 <span class="hint">제품명·라인</span></label>
+        <textarea id="g-prod" rows="4">아이루테인
+루테인골드</textarea>
+      </div>
+      <div>
+        <label>메인속성 <span class="hint">성분·효능·핵심</span></label>
+        <textarea id="g-attr" rows="9">루테인
+지아잔틴
+마리골드
+눈영양제
+눈건강</textarea>
+      </div>
+      <div>
+        <label>규격 <span class="hint">용량·수량</span></label>
+        <textarea id="g-spec" rows="4">20mg
+90캡슐
+6개월분</textarea>
+        <details>
+          <summary>의도어 사전 (구매의도)</summary>
+          <textarea id="g-intent" rows="6" style="margin-top:8px">추천,비교,순위,인기,최저가,가성비,할인,판매,후기,효과,효능,가격,베스트,랭킹,정품,직구,세트,선물,무료배송,당일배송,묶음,대용량,신상,리뷰</textarea>
+        </details>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>생성 개수</label><input type="number" id="g-count" value="40" min="10" max="300" step="10" style="width:110px"></div>
+      <div><label>셔플 시드</label><input type="number" id="g-seed" value="42" step="1" style="width:110px"></div>
+      <div style="align-self:flex-end"><button class="go" onclick="runGen()">키워드 생성</button></div>
+    </div>
+    <div id="gen-out"></div>
+  </div>
+
+  <!-- CLASSIFY -->
+  <div class="panel" id="cls" style="display:none">
+    <div class="grid2">
+      <div>
+        <label>키워드 목록 <span class="hint">한 줄에 하나</span></label>
+        <textarea id="c-kw" rows="11" placeholder="루테인 추천&#10;아이루테인 90캡슐 최저가&#10;눈영양제 가성비"></textarea>
+      </div>
+      <div>
+        <label>브랜드 <span class="hint">분류 정확도용</span></label>
+        <textarea id="c-brand" rows="3">뉴트리원</textarea>
+        <label style="margin-top:10px">제품고유</label>
+        <textarea id="c-prod" rows="4">아이루테인
+루테인골드</textarea>
+      </div>
+    </div>
+    <div class="row"><div style="align-self:flex-end"><button class="go" onclick="runCls()">분류 실행</button></div></div>
+    <div id="cls-out"></div>
+  </div>
+
+  <p class="foot">축: 브랜드 · 제품고유 · 메인속성(성분/효능) · 규격(용량/수량) · 의도어(구매의도).
+    규격은 숫자+단위(mg·캡슐·개월 등) 자동 인식, 의도어는 사전 매칭, 나머지는 메인속성.
+    · 광고·SEO 키워드 정리용 도구입니다.</p>
+</div>
+
+<script>
+const AXES=["브랜드","제품고유","메인속성","규격","의도어"];
+const SPEC_UNITS=["mg","mcg","µg","g","kg","ml","l","정","캡슐","포","스틱","개월분","개월","일분","일","주","개입","개","종","호","단계","iu","%","만원","원","구","매","병","박스"];
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const unitAlt=[...SPEC_UNITS].sort((a,b)=>b.length-a.length).map(esc).join("|");
+const SPEC_RE=new RegExp("^\\d[\\d,\\.]*\\s*(?:"+unitAlt+")$","i");
+const NUM_RE=/^\d[\d,\.]*$/, HAS_DIGIT=/\d/;
+
+function parse(t){if(!t)return[];return t.replace(/,/g,"\n").split("\n").map(s=>s.trim()).filter(Boolean);}
+function classifyToken(tok,B,P,I){
+  const t=(tok||"").trim(); if(!t)return null; const tl=t.toLowerCase();
+  if(B.has(tl))return"브랜드"; if(P.has(tl))return"제품고유"; if(I.has(tl))return"의도어";
+  const flat=t.replace(/\s+/g,"");
+  if(NUM_RE.test(flat)||SPEC_RE.test(flat))return"규격";
+  if(HAS_DIGIT.test(t)&&SPEC_UNITS.some(u=>tl.includes(u)))return"규격";
+  return"메인속성";
+}
+function classifyKeyword(kw,brands,products,intents){
+  const B=new Set(brands.map(x=>x.toLowerCase())),P=new Set(products.map(x=>x.toLowerCase())),I=new Set(intents.map(x=>x.toLowerCase()));
+  const toks=String(kw).split(/\s+/).filter(Boolean);
+  const axes=toks.map(t=>classifyToken(t,B,P,I)).filter(Boolean);
+  const row={키워드:String(kw).trim(),토큰수:toks.length,패턴:axes.join("+")};
+  AXES.forEach(a=>row[a]=axes.includes(a)?1:0);
+  row["식별+속성"]=((row["브랜드"]||row["제품고유"])&&row["메인속성"])?1:0;
+  return row;
+}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shuffle(arr,seed){const r=mulberry32(seed>>>0);for(let i=arr.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+function generateKeywords(B,P,A,S,I,count,seed){
+  const cores=[...P,...A],mods=[...I,...S],set=new Set();
+  const add=(...p)=>{p=p.filter(Boolean);if(p.length<2)return;for(let k=0;k<p.length-1;k++)if(p[k]===p[k+1])return;set.add(p.join(" "));};
+  for(const c of cores)for(const m of mods){add(c,m);add(m,c);}
+  for(const c of cores)for(const c2 of A)add(c,c2);
+  for(const b of B)for(const c of [...P,...A])add(b,c);
+  for(const c of cores)for(const m1 of [...A,...S])for(const m2 of I)add(c,m1,m2);
+  let out=[...set].sort(); shuffle(out,seed); return out.slice(0,count);
+}
+function summary(rows){const n=rows.length||1;return AXES.map(a=>{const c=rows.reduce((s,r)=>s+r[a],0);return {a,c,p:(100*c/n).toFixed(1)};});}
+function tableHTML(rows){
+  let h="<table><thead><tr><th>#</th><th>키워드</th><th>패턴</th><th>토큰</th>"+AXES.map(a=>"<th>"+a[0]+"</th>").join("")+"<th>식별+속성</th></tr></thead><tbody>";
+  rows.forEach((r,i)=>{
+    h+="<tr><td>"+(i+1)+"</td><td class='kw'>"+r["키워드"]+"</td><td class='pat'>"+r["패턴"]+"</td><td>"+r["토큰수"]+"</td>";
+    AXES.forEach(a=>h+="<td class='"+(r[a]?'b1':'')+"'>"+(r[a]?"<span class='badge'>1</span>":"<span class='muted0'>·</span>")+"</td>");
+    h+="<td class='"+(r["식별+속성"]?'b1':'')+"'>"+(r["식별+속성"]?"1":"<span class='muted0'>·</span>")+"</td></tr>";
+  });
+  return h+"</tbody></table>";
+}
+function chipsHTML(rows){return "<div class='chips'>"+summary(rows).map(s=>"<span class='chip'><b>"+s.a+"</b> "+s.c+"개 · "+s.p+"%</span>").join("")+"</div>";}
+function toCSV(rows){
+  const cols=["키워드","패턴","토큰수",...AXES,"식별+속성"];
+  const lines=[cols.join(",")].concat(rows.map(r=>cols.map(c=>{const v=String(r[c]??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(",")));
+  return "﻿"+lines.join("\r\n");
+}
+function download(name,text){const b=new Blob([text],{type:"text/csv;charset=utf-8"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+
+let GEN=[],GENINT=[],GENBP=[[],[]];
+function runGen(){
+  const B=parse(v("g-brand")),P=parse(v("g-prod")),A=parse(v("g-attr")),S=parse(v("g-spec"));
+  const I=parse(v("g-intent")); GENINT=I; GENBP=[B,P];
+  const count=Math.max(1,parseInt(v("g-count"))||40), seed=parseInt(v("g-seed"))||0;
+  const ks=generateKeywords(B,P,A,S,I,count,seed);
+  if(!ks.length){document.getElementById("gen-out").innerHTML="<p class='foot'>토큰을 더 입력해 주세요(메인속성/제품고유 위주).</p>";return;}
+  GEN=ks.map(k=>classifyKeyword(k,B,P,I));
+  renderGen();
+}
+function renderGen(){
+  const picks=AXES.filter(a=>document.getElementById("f-"+a)&&document.getElementById("f-"+a).checked);
+  let rows=GEN; picks.forEach(a=>rows=rows.filter(r=>r[a]===1));
+  const out=document.getElementById("gen-out");
+  out.innerHTML=chipsHTML(GEN)
+    +"<div class='filter'><b>축 필터:</b>"+AXES.map(a=>"<label><input type='checkbox' id='f-"+a+"' onchange='renderGen()' "+(picks.includes(a)?"checked":"")+">"+a+"</label>").join("")
+    +"<span style='margin-left:auto'></span><button class='ghost' onclick='download(\"keywords_generated.csv\",toCSV(window.__rows))'>⬇️ CSV 다운로드</button></div>"
+    +"<div style='margin:4px 0 2px'>키워드 <span class='count'>"+rows.length+"</span>개</div>"
+    +"<div class='tablebox'>"+tableHTML(rows)+"</div>";
+  window.__rows=rows;
+}
+function runCls(){
+  const B=parse(v("c-brand")),P=parse(v("c-prod")),I=GENINT.length?GENINT:parse(v("g-intent"));
+  const kws=parse(v("c-kw"));
+  const out=document.getElementById("cls-out");
+  if(!kws.length){out.innerHTML="<p class='foot'>키워드를 붙여넣어 주세요.</p>";return;}
+  const rows=kws.map(k=>classifyKeyword(k,B,P,I));
+  out.innerHTML=chipsHTML(rows)
+    +"<div class='filter'><span style='margin-left:auto'></span><button class='ghost' onclick='download(\"keywords_classified.csv\",toCSV(window.__crows))'>⬇️ CSV 다운로드</button></div>"
+    +"<div style='margin:4px 0 2px'>분류 <span class='count'>"+rows.length+"</span>개</div>"
+    +"<div class='tablebox'>"+tableHTML(rows)+"</div>";
+  window.__crows=rows;
+}
+function v(id){return document.getElementById(id).value;}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));t.classList.add("on");
+  const id=t.dataset.tab; document.getElementById("gen").style.display=id==="gen"?"block":"none";
+  document.getElementById("cls").style.display=id==="cls"?"block":"none";
+});
+runGen();
+</script>
+</body>
+</html>
